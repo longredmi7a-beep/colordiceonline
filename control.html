@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Control Panel · Color Dice</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: #0f172a; color: #e2e8f0; padding: 16px; }
+    .wrap { max-width: 680px; margin: 0 auto; display: grid; gap: 14px; }
+    .card { background: #1e293b; border: 1px solid #334155; border-radius: 12px; padding: 14px; }
+    .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }
+    h1 { margin: 0; font-size: 18px; }
+    h2 { margin: 0 0 10px 0; font-size: 15px; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.04em; }
+    .badge { font-size: 12px; padding: 3px 8px; border-radius: 999px; background: #064e3b; color: #6ee7b7; }
+    .badge.off { background: #450a0a; color: #fca5a5; }
+    .grid-6 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    button { cursor: pointer; border: 0; border-radius: 8px; padding: 10px 12px; font-weight: 700; font-size: 14px; color: #fff; background: #334155; }
+    button:hover { filter: brightness(1.12); }
+    .c-red { background: #dc2626; }
+    .c-orange { background: #ea580c; }
+    .c-yellow { background: #eab308; color: #1e293b; }
+    .c-green { background: #16a34a; }
+    .c-blue { background: #2563eb; }
+    .c-purple { background: #9333ea; }
+    .chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; font-size: 13px; font-weight: 700; }
+    .queue-box { min-height: 36px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; background: #0f172a; padding: 8px; border-radius: 8px; margin: 8px 0; }
+    .allow-pill { padding: 8px 10px; border-radius: 8px; border: 2px solid transparent; opacity: 0.35; }
+    .allow-pill.on { opacity: 1; border-color: #fff; }
+    .tap-row { display: grid; grid-template-columns: 70px 1fr; gap: 8px; align-items: center; margin-bottom: 6px; }
+    select { background: #0f172a; color: #fff; border: 1px solid #475569; border-radius: 6px; padding: 6px 8px; font-size: 14px; }
+    label { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; cursor: pointer; }
+    .muted { font-size: 12px; color: #94a3b8; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card row">
+      <div>
+        <h1>Bảng Điều Khiển Màu (Ẩn)</h1>
+        <div class="muted" id="last-roll">Chưa có lượt tung mới</div>
+      </div>
+      <div class="row">
+        <span id="conn" class="badge off">Đang kết nối...</span>
+        <button id="open-main" type="button">Mở trang chính ↗</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>1. Chọn màu cho lượt tiếp theo (Hàng đợi)</h2>
+      <div class="grid-6" id="queue-btns"></div>
+      <div class="queue-box" id="queue-view"><span class="muted">Trống (đang quay theo Pool bên dưới)</span></div>
+      <div class="row">
+        <label><input type="checkbox" id="lock-toggle"> Khóa cố định màu đầu tiên (lặp mãi)</label>
+        <div class="row">
+          <button id="clear-queue" type="button">Xóa hàng đợi</button>
+          <button id="remote-roll" type="button" style="background:#ca8a04;">Tung ngay trên trang chính</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>2. Lọc màu được phép ra (Loại các màu còn lại)</h2>
+      <div class="grid-6" id="allow-btns"></div>
+      <div class="row" style="margin-top:10px;">
+        <span class="muted">Bấm để bật/tắt. Màu tắt sẽ bị loại khỏi RNG hoàn toàn.</span>
+        <button id="allow-all" type="button">Bật tất cả 6 màu</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>3. Quy tắc ấn N lần bí mật trên trang chính</h2>
+      <div class="row" style="margin-bottom:10px;">
+        <label><input type="checkbox" id="tap-enabled"> Bật ẩn trên trang chính (chạm vùng Roll Streak / Xúc xắc N lần hoặc phím 1-6 trước khi Roll)</label>
+      </div>
+      <div class="row" style="margin-bottom:10px;">
+        <label><input type="checkbox" id="tap-exclusive"> Khi không ấn, loại các màu không nằm trong bảng Tap bên dưới</label>
+      </div>
+      <div id="tap-grid"></div>
+    </div>
+
+    <div class="card row">
+      <div class="row">
+        <button data-score="-10" type="button">-10</button>
+        <button data-score="-1" type="button">-1</button>
+        <button data-score="1" type="button">+1</button>
+        <button data-score="10" type="button">+10</button>
+      </div>
+      <button id="remote-reset" type="button" style="background:#b91c1c;">Reset lịch sử trang chính</button>
+    </div>
+  </div>
+
+  <script>
+    const COLORS = [
+      { id: 'red', label: 'Đỏ (Red)', cls: 'c-red' },
+      { id: 'orange', label: 'Cam (Orange)', cls: 'c-orange' },
+      { id: 'yellow', label: 'Vàng (Yellow)', cls: 'c-yellow' },
+      { id: 'green', label: 'Lục (Green)', cls: 'c-green' },
+      { id: 'blue', label: 'Lam (Blue)', cls: 'c-blue' },
+      { id: 'purple', label: 'Tím (Purple)', cls: 'c-purple' },
+    ];
+    const CMAP = Object.fromEntries(COLORS.map(c => [c.id, c]));
+    const CTRL_KEY = 'online_dice_ctrl_v1';
+    const bc = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('cds_ctrl') : null;
+    const $ = id => document.getElementById(id);
+
+    let state = {
+      queue: [],
+      lock: false,
+      allowed: COLORS.map(c => c.id),
+      tapEnabled: false,
+      tapExclusive: false,
+      tapMap: { 1: 'red', 2: 'blue', 3: 'yellow', 4: 'green', 5: 'orange', 6: 'purple' },
+      lastRoll: null,
+    };
+
+    function syncOut(extra = {}) {
+      const payload = { ...state, ...extra };
+      localStorage.setItem(CTRL_KEY, JSON.stringify(payload));
+      bc?.postMessage({ type: 'ctrl', ctrl: payload });
+      fetch('/api/ctrl', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      }).catch(() => {});
+    }
+
+    function render() {
+      $('lock-toggle').checked = state.lock;
+      $('tap-enabled').checked = state.tapEnabled;
+      $('tap-exclusive').checked = state.tapExclusive;
+
+      $('queue-view').innerHTML = state.queue.length
+        ? state.queue.map((c, i) => `<span class="chip ${CMAP[c].cls}">${i + 1}. ${CMAP[c].label}</span>`).join('')
+        : '<span class="muted">Trống (đang quay theo Pool bên dưới)</span>';
+
+      document.querySelectorAll('.allow-pill').forEach(btn => {
+        btn.classList.toggle('on', state.allowed.includes(btn.dataset.c));
+      });
+
+      for (const k of ['1', '2', '3', '4', '5', '6']) {
+        const sel = $(`tap-sel-${k}`);
+        if (sel) sel.value = state.tapMap[k] || '';
+      }
+
+      if (state.lastRoll?.dice?.length) {
+        $('last-roll').textContent = `Lượt gần nhất (${state.lastRoll.time}): ${state.lastRoll.dice.map(d => d.v).join(', ')}`;
+      }
+    }
+
+    function buildUI() {
+      $('queue-btns').innerHTML = COLORS.map(c => `<button type="button" class="${c.cls}" data-q="${c.id}">+ ${c.label}</button>`).join('');
+      $('allow-btns').innerHTML = COLORS.map(c => `<button type="button" class="allow-pill ${c.cls}" data-c="${c.id}">${c.label}</button>`).join('');
+      $('tap-grid').innerHTML = ['1', '2', '3', '4', '5', '6'].map(k => `
+        <div class="tap-row">
+          <strong>Ấn ${k} lần</strong>
+          <select id="tap-sel-${k}" data-k="${k}">
+            <option value="">-- Không gán --</option>
+            ${COLORS.map(c => `<option value="${c.id}">${c.label}</option>`).join('')}
+          </select>
+        </div>`).join('');
+
+      $('queue-btns').addEventListener('click', e => {
+        const c = e.target.dataset.q;
+        if (!c) return;
+        state.queue.push(c);
+        render();
+        syncOut();
+      });
+
+      $('allow-btns').addEventListener('click', e => {
+        const c = e.target.dataset.c;
+        if (!c) return;
+        const has = state.allowed.includes(c);
+        if (has && state.allowed.length === 1) return;
+        state.allowed = has ? state.allowed.filter(x => x !== c) : [...state.allowed, c];
+        render();
+        syncOut();
+      });
+
+      $('tap-grid').addEventListener('change', e => {
+        const k = e.target.dataset.k;
+        if (!k) return;
+        state.tapMap[k] = e.target.value;
+        syncOut();
+      });
+
+      $('lock-toggle').addEventListener('change', e => { state.lock = e.target.checked; syncOut(); });
+      $('tap-enabled').addEventListener('change', e => { state.tapEnabled = e.target.checked; syncOut(); });
+      $('tap-exclusive').addEventListener('change', e => { state.tapExclusive = e.target.checked; syncOut(); });
+      $('clear-queue').addEventListener('click', () => { state.queue = []; render(); syncOut(); });
+      $('allow-all').addEventListener('click', () => { state.allowed = COLORS.map(c => c.id); render(); syncOut(); });
+      $('remote-roll').addEventListener('click', () => syncOut({ cmd: { type: 'roll' } }));
+      $('remote-reset').addEventListener('click', () => syncOut({ cmd: { type: 'reset' } }));
+      $('open-main').addEventListener('click', () => window.open('/', '_blank'));
+      document.querySelectorAll('[data-score]').forEach(b => {
+        b.addEventListener('click', () => syncOut({ cmd: { type: 'score', delta: Number(b.dataset.score) } }));
+      });
+    }
+
+    function initSync() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(CTRL_KEY) || 'null');
+        if (saved) state = { ...state, ...saved };
+      } catch {}
+      render();
+
+      try {
+        const es = new EventSource('/api/ctrl/stream');
+        es.onopen = () => { $('conn').textContent = 'Đã liên kết Live'; $('conn').classList.remove('off'); };
+        es.onerror = () => { $('conn').textContent = 'Mất kết nối server'; $('conn').classList.add('off'); };
+        es.onmessage = e => {
+          try {
+            const next = JSON.parse(e.data);
+            state = { ...state, ...next };
+            render();
+          } catch {}
+        };
+      } catch {}
+    }
+
+    buildUI();
+    initSync();
+  </script>
+</body>
+</html>

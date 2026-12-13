@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 728 90">
+  <defs>
+    <linearGradient id="g1" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#0b4ea2"/>
+      <stop offset="55%" stop-color="#1976d2"/>
+      <stop offset="100%" stop-color="#0d47a1"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ffe57f"/>
+      <stop offset="100%" stop-color="#ffb300"/>
+    </linearGradient>
+  </defs>
+  <rect width="728" height="90" fill="url(#g1)"/>
+  <circle cx="80" cy="45" r="52" fill="rgba(255,255,255,0.08)"/>
+  <circle cx="650" cy="45" r="64" fill="rgba(255,255,255,0.08)"/>
+  <rect x="18" y="15" width="60" height="60" rx="14" fill="#fff"/>
+  <rect x="25" y="22" width="46" height="46" rx="10" fill="#fe2c55"/>
+  <circle cx="48" cy="45" r="7" fill="#fff"/>
+  <text x="96" y="38" fill="#ffe57f" font-family="Arial, sans-serif" font-size="22" font-weight="800">SIÊU ƯU ĐÃI GAME BOARD &amp; XÚC XẮC MÀU</text>
+  <text x="96" y="64" fill="#e3f2fd" font-family="Arial, sans-serif" font-size="14" font-weight="600">Tặng voucher 390K · Giao nhanh 2H toàn quốc · Miễn phí vận chuyển</text>
+  <rect x="576" y="22" width="132" height="46" rx="23" fill="url(#gold)"/>
+  <text x="642" y="51" text-anchor="middle" fill="#4e2a00" font-family="Arial, sans-serif" font-size="16" font-weight="800">XEM NGAY →</text>
+  <rect x="704" y="4" width="20" height="14" rx="2" fill="rgba(255,255,255,0.85)"/>
+  <text x="714" y="14" text-anchor="middle" fill="#1976d2" font-family="Arial, sans-serif" font-size="9" font-weight="700">Ad</text>
+</svg>
