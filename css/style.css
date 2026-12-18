@@ -211,6 +211,36 @@ span { display: inline; box-sizing: border-box; }
   transition: filter 0.25s ease;
 }
 .dice-wrapper.shake i { animation: shake 0.5s 1; }
+.dice-wrapper.rolling { animation: shake 0.45s infinite; }
+.dice-wrapper.rolling i { color: #e4e4e7 !important; }
+#roll-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  text-align: center;
+  background: #3c4d66;
+}
+#roll-overlay.show { display: flex; }
+#roll-overlay .roll-title {
+  font-family: "Marvin", Arial, sans-serif;
+  font-size: clamp(28px, 5.5vw, 42px);
+  color: #fff;
+  letter-spacing: 0.03em;
+  margin-bottom: 16px;
+  text-shadow: 0 3px 8px rgba(0, 0, 0, 0.35);
+}
+#roll-overlay .roll-dice {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  max-width: 94vw;
+}
 .size-100 { font-size: 90px; width: 90px; height: 90px; }
 .size-100 i { width: 90px; height: 90px; display: block; line-height: 90px; }
 .rounded-dice { background: #fff !important; border-radius: 15px; border: 1px solid rgba(255, 255, 255, 0); }

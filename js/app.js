@@ -22,6 +22,7 @@ const genId = () => {
   return Array.from({ length: 10 }, () => chars[randInt(chars.length)]).join('');
 };
 
+let rollTimer = null;
 let successTimer = null;
 function playAudio(id) {
   const el = $(id);
@@ -97,14 +98,15 @@ function loadLocalCtrl() {
   } catch {}
 }
 
-function dieIconHtml(item) {
-  if (item.kind === 'color') return `<i class="df-solid-small-dot-d6-1" style="color:${COLOR_MAP[item.v].css}!important;"></i>`;
-  return `<i class="df-${item.kind}-${item.v}" style="color:var(--accent)!important;"></i>`;
+function dieIconHtml(item, rolling = false) {
+  const c = rolling ? '#e4e4e7' : item.kind === 'color' ? COLOR_MAP[item.v].css : 'var(--accent)';
+  const cls = item.kind === 'color' ? 'df-solid-small-dot-d6-1' : `df-${item.kind}-${item.v}`;
+  return `<i class="${cls}" style="color:${c}!important;"></i>`;
 }
 
-function renderDie(item, cls = 'size-100', shake = false) {
-  const blurCls = state.blurMode ? (cls === 'size-100' ? ' blurred' : ' blurred2') : '';
-  return `<div class="dice-wrapper ${cls} rounded-dice${shake ? ' shake' : ''}${blurCls}" data-blur="${cls === 'size-100' ? 'blurred' : 'blurred2'}">${dieIconHtml(item)}</div>`;
+function renderDie(item, cls = 'size-100', shake = false, rolling = false) {
+  const blurCls = !rolling && state.blurMode ? (cls === 'size-100' ? ' blurred' : ' blurred2') : '';
+  return `<div class="dice-wrapper ${cls} rounded-dice${shake ? ' shake' : ''}${rolling ? ' rolling' : ''}${blurCls}" data-blur="${cls === 'size-100' ? 'blurred' : 'blurred2'}">${dieIconHtml(item, rolling)}</div>`;
 }
 
 function pickColorPool() {
@@ -216,19 +218,41 @@ function applyBlurUI() {
   document.querySelectorAll('[data-blur]').forEach(el => el.classList.toggle(el.dataset.blur, on));
 }
 
+function ensureRollOverlay() {
+  let ov = $('roll-overlay');
+  if (ov) return ov;
+  ov = document.createElement('div');
+  ov.id = 'roll-overlay';
+  ov.innerHTML = '<div class="roll-title">LET\'S ROLL!</div><div class="roll-dice"></div>';
+  document.body.appendChild(ov);
+  return ov;
+}
+
 function doRoll(shake = true) {
+  clearTimeout(rollTimer);
   const { dice, consumedQueue } = rollValues();
   state.totalRolls += 1;
   const entry = { id: genId(), time: new Date().toLocaleTimeString(), dice };
   state.history.unshift(entry);
   if (state.history.length > 20) state.history.length = 20;
   saveState();
-  $('dice-stage').innerHTML = dice.map(d => renderDie(d, 'size-100', shake)).join('');
-  updateThemeLocks();
-  renderStreak();
-  renderHistoryAndStats();
-  applyBlurUI();
-  if (shake) playRollSound();
+  const ov = ensureRollOverlay();
+  const reveal = () => {
+    ov.classList.remove('show');
+    $('dice-stage').innerHTML = dice.map(d => renderDie(d, 'size-100')).join('');
+    updateThemeLocks();
+    renderStreak();
+    renderHistoryAndStats();
+    applyBlurUI();
+  };
+  if (shake) {
+    ov.querySelector('.roll-dice').innerHTML = dice.map(d => renderDie(d, 'size-100', false, true)).join('');
+    ov.classList.add('show');
+    playRollSound();
+    rollTimer = setTimeout(reveal, 450);
+  } else {
+    reveal();
+  }
   fetch('/api/ctrl/consume', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
